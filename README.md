@@ -80,7 +80,7 @@ ADA-2026-2-GP01/
 pip install -r requirements-dev.txt
 python -m pytest -q tests/
 ```
-Resultado esperado: `23 passed`.
+Resultado esperado: `27 passed`.
 
 ## Documentación
 

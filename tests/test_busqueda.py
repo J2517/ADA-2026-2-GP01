@@ -143,3 +143,43 @@ def test_csv_se_escribe(tmp_path):
     ruta = reg.a_csv(tmp_path / "registro.csv")
     lineas = open(ruta, encoding="utf-8").read().strip().splitlines()
     assert len(lineas) == 1 + 1 + 5 * K
+
+
+#  Presupuesto B: corte duro en el Registro
+
+
+def test_registro_corta_al_llegar_a_B_sin_consultar_al_oraculo():
+    o = OraculoSimulado(n=10)
+    reg = R.Registro(o, o.instancias, verbose=False, presupuesto=25)   # caben 2 evaluaciones
+    reg.evaluar({"rol": 0, "temperatura": 0.0}, "x")
+    reg.evaluar({"rol": 1, "temperatura": 0.0}, "x")
+    antes = len(o.cache)
+    try:
+        reg.evaluar({"rol": 2, "temperatura": 0.0}, "x")
+        assert False, "debió lanzar PresupuestoAgotado"
+    except R.PresupuestoAgotado:
+        pass
+    assert len(o.cache) == antes          # no se gastó ni una generación
+    assert reg.agotado and reg.consultas == 20 and reg.restante == 5
+    reg.evaluar({"rol": 1, "temperatura": 0.0}, "x")   # repetida: no cuesta, sí se puede
+
+
+def test_pipeline_respeta_B_y_devuelve_config_valida():
+    o = OraculoSimulado(n=20, semilla=5)
+    B_max = 20 * 30                        # corta a mitad del cribado (41 evaluaciones)
+    reg = R.Registro(o, o.instancias, verbose=False, presupuesto=B_max)
+    _, tabla = B.cribado(reg, K)
+    cand, _ = B.podar(tabla, conservar=3)
+    ini = B.inicio_desde_cribado(tabla)
+    cfg, p, _, conv = B.ascenso(reg, ini, cand)
+    cfg, _ = B.probar_temperaturas(reg, cfg)
+    assert reg.consultas <= B_max and reg.agotado and not conv
+    assert all(cand[r] for r in B.RANURAS)
+    assert list(cfg) == [*B.RANURAS, "temperatura"]
+
+
+def test_sin_presupuesto_no_hay_tope():
+    o = OraculoSimulado(n=10)
+    reg = R.Registro(o, o.instancias, verbose=False)
+    B.cribado(reg, K)
+    assert reg.restante is None and not reg.agotado

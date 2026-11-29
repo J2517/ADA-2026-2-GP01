@@ -157,3 +157,19 @@ def test_resumen():
     s = E.resumen(R, inst)
     assert s["aciertos"] == 1 and s["familias_que_mas_fallan"] == [("fin:termina", 1)]
     assert [f["acierto"] for f in s["por_instancia"]] == [1, 0]
+
+
+def test_familia_sin_verificador_cuenta_como_fallo_y_no_se_filtra():
+    """La evaluación no filtra: una instancia cuya familia nadie conoce se
+    califica igual y cuenta como no cumplida (denominador = archivo completo)."""
+    inst = [
+        {"id": 1, "prompt": "p", "ids": ["fin:termina"], "kwargs": [{"fin": "!"}]},
+        {"id": 2, "prompt": "p", "ids": ["nueva:familia"], "kwargs": [{}]},
+    ]
+    def clase_de(iid):
+        if iid not in REG:
+            raise KeyError(iid)   # igual que Oraculo._clase
+        return REG[iid]
+    res = [E.verificar(x, "hola!", clase_de) for x in inst]
+    assert res == [(1, None), (0, "nueva:familia")]
+    assert sum(r for r, _ in res) / len(inst) == 0.5

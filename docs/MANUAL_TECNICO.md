@@ -52,7 +52,7 @@ Para ver el informe académico, ver [`docs/Informe_Primera_Entrega_G01.pdf`](doc
 |---|---|---|
 | `oraculo.py` | Curso (sin modificar) | Caja negra: arma el prompt, genera con el modelo, verifica las restricciones (todo o nada), cachea y devuelve `Resultado(precision, trazas, n)` |
 | `ayudas.py` | Curso (sin modificar) | `cargar_modelo`, `cargar_datos`, `dividir`, `ver_prompt`, `curva`, `entrega` |
-| `registro.py` | G01 | Clase `Registro`: envuelve al oráculo, anota cada evaluación (fase, configuración, precisión, consultas, generaciones nuevas, segundos, familias violadas) y exporta a CSV. Define `RANURAS` y `config_completa` |
+| `registro.py` | G01 | Clase `Registro`: envuelve al oráculo, anota cada evaluación (fase, configuración, precisión, consultas, generaciones nuevas, segundos, familias violadas) y exporta a CSV. Hace cumplir el presupuesto *B*: si una evaluación nueva pasaría de *B* consultas lanza `PresupuestoAgotado` sin consultar al oráculo. Define `RANURAS` y `config_completa` |
 | `busqueda.py` | G01 | El algoritmo: `cribado`, `podar`, `inicio_desde_cribado`, `ascenso`, `todas_las_opciones`, `probar_temperaturas`, `busqueda_aleatoria` |
 | `evaluacion.py` | G01 | `cargar_entrega`/`validar_config`, `leer_instancias`/`normalizar`, `revisar_verificadores`, `verificar`/`blindar`, `resumen` |
 | `busqueda_G01.ipynb` | G01 | Orquesta la búsqueda en Colab (versión sin salidas) |
@@ -91,7 +91,7 @@ flowchart LR
 
 1. **Instalación:** dependencias, clon de open-instruct y descarga de los archivos del repositorio desde `main`. Después se reinicia la sesión.
 2. **Modelo:** `cargar_modelo("qwen17b")`.
-3. **Oráculo:** `Oraculo(modelo, busqueda, validacion, cache=<Drive>, lote=16, presupuesto=32_000_000)` y `Registro(oraculo, busqueda, semilla=1)`.
+3. **Oráculo:** `Oraculo(modelo, busqueda, validacion, cache=<Drive>, lote=16, presupuesto=32_000_000)` y `Registro(oraculo, busqueda, semilla=1, presupuesto=PRESUPUESTO_B)` con `PRESUPUESTO_B = 12_000`.
 4. **Fases 0 a 4** (sección 4.2), con impresión de cada evaluación.
 5. **Registro completo y curvas:** tabla, `curva(historial)` y la mejor precisión contra las consultas acumuladas. Se guardan `registro_busqueda.csv` y `cribado.csv`.
 6. **Fallos de la configuración elegida** y prompt completo de una instancia.
@@ -118,6 +118,8 @@ Notación: *m* = 5 ranuras, *k* = 8 opciones por ranura, *n* = 100 instancias de
 - Peor caso con los parámetros usados: n·[1 + m·k + P·m·(c−1) + P·m·(k−1) + 6] = 100·182 = 18 200 consultas. En notación asintótica: O(n·m·k·P), polinomial en m y k.
 - Fuerza bruta: n·kᵐ = 100·32 768 = 3 276 800 consultas, exponencial en *m*.
 - **Observado:** 103 evaluaciones = 10 300 consultas. Gracias al caché, en las fases 2 y 3 se repiten configuraciones sin costo.
+
+**Control del presupuesto *B*.** `Registro(..., presupuesto=B)` lleva el costo lógico acumulado (`consultas`) y, **antes** de cada evaluación nueva, comprueba `consultas + n ≤ B`. Si no se cumple, lanza `PresupuestoAgotado` sin llamar al oráculo, de modo que nunca se gastan más de *B* consultas. Una configuración ya evaluada con la misma semilla no se vuelve a cobrar. Cada fase de `busqueda.py` atrapa la excepción y se detiene devolviendo lo mejor visto: el cribado queda parcial (una ranura sin medir conserva la opción 0), el ascenso devuelve su configuración actual con `convergio=False` y en la temperatura solo compiten las τ medidas con todas sus semillas. `reg.restante` y `reg.agotado` informan el estado. Con *B* = 12 000 la campaña reportada (10 300 consultas) no se ve afectada; con un *B* menor el método termina antes y el resultado ya no garantiza el óptimo local 1-opt.
 
 El trabajo propio de Python es comparar conjuntos, contar familias es O(n) por evaluación y toma microsegundos. El tiempo lo domina por completo la generación del modelo: ≈ 180–220 s por evaluación de 100 instancias en una T4.
 
@@ -212,7 +214,9 @@ Una fila por evaluación:
 
 ### 5.5 Salidas del notebook de evaluación
 
-- **`resultados_evaluacion_G01.json`:** grupo, semana, configuración, modo (`prueba` o `demostracion`), archivo y su huella, modelo, semilla, `precision` (sobre las instancias calificables), `aciertos`, `n_calificables`, `n_archivo`, `precision_archivo_completo` (las no calificables cuentan como fallo), `no_calificables`, `familias_que_mas_fallan` y `segundos`.
+- **`resultados_evaluacion_G01.json`:** grupo, semana, configuración, modo (`prueba` o `demostracion`), archivo y su huella, modelo, semilla, `precision` (sobre **todas** las instancias del archivo), `aciertos`, `n` (= `n_archivo`), `n_con_verificador`, `sin_verificador_contadas_como_fallo` (id, familia y motivo), `familias_que_mas_fallan` y `segundos`.
+
+  **No se filtra ninguna instancia.** `revisar_verificadores` solo diagnostica, antes de generar, qué restricciones no tienen verificador; luego se evalúan todas y, gracias a `blindar`, una restricción sin verificador (o cuyo verificador lanza un error) cuenta como no cumplida. El denominador de la precisión es siempre el archivo completo.
 - **`resultados_evaluacion_G01.csv`:** una fila por instancia con `id`, `restricciones`, `acierto`, `violo` y `salida_inicio` (primeros 200 caracteres de la respuesta fallida).
 
 ## 6. Uso paso a paso
@@ -243,7 +247,7 @@ Una fila por evaluación:
    ```
    Grupo G01 · PRUEBA
    Configuración: {'rol': 6, 'estrategia': 6, 'formato': 0, 'estilo': 7, 'cierre': 3, 'temperatura': 0.0}
-   Precisión (instancias calificables): xx.x%  (aciertos/n)
+   Precisión (todas las instancias): xx.x%  (aciertos/n)
    ```
 
 **Ejemplo pequeño (modo demostración):** si en el paso 4 se cancela la subida, se evalúan las 87 instancias de validación. El resultado debe coincidir con la validación del notebook de búsqueda (18,4 %) o quedar muy cerca: puede diferir en alguna instancia (sección 8).
@@ -276,8 +280,12 @@ Las pruebas usan un oráculo simulado que sigue el modelo de compatibilidad del 
 | `test_revisar_verificadores_detecta_familia_desconocida` | Las familias sin verificador y los parámetros inválidos se detectan antes de generar |
 | `test_verificar_todo_o_nada_y_robusto` | Puntaje todo o nada; las respuestas vacías no detienen la evaluación |
 | `test_resumen` | Conteos y tabla por instancia |
+| `test_familia_sin_verificador_cuenta_como_fallo_y_no_se_filtra` | Una instancia sin verificador se califica igual y cuenta como fallo; el denominador es el archivo completo |
+| `test_registro_corta_al_llegar_a_B_sin_consultar_al_oraculo` | Al llegar a *B* el registro lanza `PresupuestoAgotado` sin generar nada; las repetidas siguen sin costo |
+| `test_pipeline_respeta_B_y_devuelve_config_valida` | Con *B* que corta a mitad del cribado, todo el método gasta ≤ *B* y devuelve una configuración con formato de entrega |
+| `test_sin_presupuesto_no_hay_tope` | `presupuesto=None` conserva el comportamiento anterior |
 
-**Resultado esperado:** `23 passed`.
+**Resultado esperado:** `27 passed`.
 
 Además se verificó, fuera de las pruebas automáticas, que:
 - con los verificadores reales, las 187 instancias visibles y las 300 de IFBench pasan `revisar_verificadores`;
