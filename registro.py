@@ -32,16 +32,33 @@ def _clave(config, semilla):
 #  Registro de evaluaciones
 
 
+class PresupuestoAgotado(Exception):
+    """La siguiente evaluación haría pasar el costo lógico por encima de B.
+
+    Se lanza ANTES de llamar al oráculo, así que nunca se gasta de más.
+    Lo que ya se evaluó queda en el registro (`Registro.mejor()` sigue sirviendo).
+    """
+
+
 class Registro:
     """Envuelve al oráculo y anota cada configuración evaluada.
 
     Por cada consulta guarda: fase, config, precisión, aciertos, fallos,
     cuántas generaciones nuevas costó (las que no estaban en caché),
     segundos y las familias de restricción que fallaron. Una misma config
-    con la misma semilla no se anota dos veces.
+    con la misma semilla no se anota dos veces (ni se cobra dos veces).
+
+    `presupuesto` es el B del modelo: el máximo de consultas lógicas
+    (instancias consultadas) de toda la campaña. Si una evaluación nueva
+    haría que `consultas + len(instancias) > B`, se lanza
+    `PresupuestoAgotado` sin consultar al oráculo. Con `None` no hay tope.
     """
 
-    def __init__(self, oraculo, instancias, semilla=1, verbose=True):
+    def __init__(self, oraculo, instancias, semilla=1, verbose=True, presupuesto=None):
+        if presupuesto is not None and presupuesto < 0:
+            raise ValueError("el presupuesto B no puede ser negativo")
+        self.presupuesto = presupuesto
+        self.agotado = False
         self.oraculo = oraculo
         self.instancias = instancias
         self.semilla = semilla
@@ -56,6 +73,12 @@ class Registro:
         k = _clave(config, semilla)
         if k in self._resultados:
             return self._resultados[k]
+
+        if self.presupuesto is not None and self.consultas + len(self.instancias) > self.presupuesto:
+            self.agotado = True
+            raise PresupuestoAgotado(
+                f"presupuesto B={self.presupuesto} agotado: se llevan {self.consultas} "
+                f"consultas y esta evaluación costaría {len(self.instancias)} más")
 
         antes = len(self.oraculo.cache)
         t0 = time.perf_counter()
@@ -104,6 +127,11 @@ class Registro:
     def consultas(self):
         """Costo lógico: instancias consultadas (lo que cuenta el presupuesto B)."""
         return sum(f["consultas"] for f in self.filas)
+
+    @property
+    def restante(self):
+        """Consultas que quedan antes de llegar a B (None si no hay tope)."""
+        return None if self.presupuesto is None else self.presupuesto - self.consultas
 
     @property
     def generaciones(self):

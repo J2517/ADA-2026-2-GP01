@@ -13,7 +13,10 @@ Solución base de la primera entrega. El método tiene cinco fases:
     Fase 4  Temperatura: se prueba 0.3 y 0.7 con varias semillas.
 
 Aquí solo está el ALGORITMO. Las evaluaciones pasan por un `Registro`
-(ver `registro.py`), que lleva la bitácora y el CSV.
+(ver `registro.py`), que lleva la bitácora y el CSV y hace cumplir el
+presupuesto B: si el registro lanza `PresupuestoAgotado`, cada fase se
+detiene en ese punto y devuelve lo mejor que alcanzó a ver (nunca gasta
+más de B consultas lógicas).
 
 No importa `torch` ni `oraculo`: recibe el registro ya armado, así que se
 puede probar en cualquier máquina con un oráculo simulado
@@ -23,7 +26,7 @@ puede probar en cualquier máquina con un oráculo simulado
 import random
 from collections import Counter
 
-from registro import RANURAS, config_completa
+from registro import RANURAS, PresupuestoAgotado, config_completa
 
 
 #  Fase 0 y Fase 1 · línea base y cribado guiado por trazas
@@ -42,6 +45,8 @@ def cribado(reg, k_por_ranura=8, temperatura=0.0):
 
     Costo: 1 + m·k evaluaciones (41 con m=5, k=8).
     Devuelve (resultado_base, tabla) con una fila por (ranura, opción).
+    Si se agota B a mitad del cribado, la tabla queda parcial (la base sí
+    es obligatoria: sin ella no hay contra qué comparar).
     """
     base_cfg = {"temperatura": temperatura}
     base = reg.evaluar(base_cfg, "0-base", "sin instrucciones")
@@ -49,7 +54,10 @@ def cribado(reg, k_por_ranura=8, temperatura=0.0):
     for ranura in RANURAS:
         for o in range(k_por_ranura):
             cfg = {ranura: o, "temperatura": temperatura}
-            r = reg.evaluar(cfg, "1-cribado")
+            try:
+                r = reg.evaluar(cfg, "1-cribado")
+            except PresupuestoAgotado:
+                return base, tabla
             rotas = [i for i in base.aciertos if i in r.fallidas]
             arregladas = [i for i in r.aciertos if i in base.fallidas]
             tabla.append({
@@ -71,13 +79,14 @@ def podar(tabla, conservar=3):
     Criterio: se ordenan por precisión (desc) y, en empate, por menos
     roturas; se conservan las `conservar` primeras. Las demás se descartan
     y se deja escrito por qué (sus familias rotas), para el informe.
-    Nunca deja una ranura vacía.
+    Nunca deja una ranura vacía: si el presupuesto cortó el cribado antes de
+    medir una ranura, se conserva la opción 0 para esa ranura.
     """
     candidatos, descartes = {}, []
     for ranura in RANURAS:
         filas = [f for f in tabla if f["ranura"] == ranura]
         filas.sort(key=lambda f: (-f["precision"], f["roturas"], f["opcion"]))
-        candidatos[ranura] = [f["opcion"] for f in filas[:conservar]]
+        candidatos[ranura] = [f["opcion"] for f in filas[:conservar]] or [0]
         for f in filas[conservar:]:
             fams = ", ".join(f"{a} x{b}" for a, b in f["familias_rotas"].most_common(3))
             descartes.append({
@@ -93,6 +102,9 @@ def inicio_desde_cribado(tabla, temperatura=0.0):
     c = {}
     for ranura in RANURAS:
         filas = [f for f in tabla if f["ranura"] == ranura]
+        if not filas:  # ranura sin medir (B agotado en el cribado)
+            c[ranura] = 0
+            continue
         c[ranura] = max(filas, key=lambda f: (f["precision"], -f["roturas"], -f["opcion"]))["opcion"]
     return config_completa(c, temperatura)
 
@@ -109,10 +121,15 @@ def ascenso(reg, inicio, candidatos, fase="2-ascenso", max_pasadas=3):
     pasada completa no mejora nada o se llega a `max_pasadas`.
 
     Costo por pasada: a lo sumo Σ(|candidatos[s]| - 1) evaluaciones nuevas.
-    Devuelve (config, precision, pasadas_hechas, convergio).
+    Devuelve (config, precision, pasadas_hechas, convergio). Si se agota B,
+    para en seco y devuelve la mejor config vista con convergio=False
+    (precision=None si ni siquiera alcanzó para medir el inicio).
     """
     actual = config_completa(inicio)
-    p_actual = reg.evaluar(actual, fase, "inicio").precision
+    try:
+        p_actual = reg.evaluar(actual, fase, "inicio").precision
+    except PresupuestoAgotado:  # ni siquiera alcanza para medir el inicio
+        return actual, None, 0, False
     for pasada in range(1, max_pasadas + 1):
         mejoro = False
         for ranura in RANURAS:
@@ -121,7 +138,12 @@ def ascenso(reg, inicio, candidatos, fase="2-ascenso", max_pasadas=3):
                 if o == actual[ranura]:
                     continue
                 cfg = {**actual, ranura: o}
-                p = reg.evaluar(cfg, fase, f"pasada {pasada}, {ranura}").precision
+                try:
+                    p = reg.evaluar(cfg, fase, f"pasada {pasada}, {ranura}").precision
+                except PresupuestoAgotado:
+                    if mejor_p > p_actual:
+                        actual, p_actual = mejor_cfg, mejor_p
+                    return actual, p_actual, pasada, False
                 if p > mejor_p:
                     mejor_cfg, mejor_p = cfg, p
             if mejor_p > p_actual:
@@ -147,13 +169,21 @@ def probar_temperaturas(reg, config, temperaturas=(0.3, 0.7), semillas=(1, 2, 3)
     Regla: se cambia a τ > 0 solo si su precisión PROMEDIO supera
     estrictamente a la de τ = 0 (en empate gana 0.0, que es determinista).
     Devuelve (config_elegida, resumen) con media y desviación por τ.
+    Si se agota B, solo compiten las τ que alcanzaron a medirse con TODAS
+    las semillas (una media con menos semillas no sería comparable).
     """
     base = config_completa(config, 0.0)
-    resumen = {0.0: {"precisiones": [reg.evaluar(base, "4-temperatura").precision]}}
+    try:
+        resumen = {0.0: {"precisiones": [reg.evaluar(base, "4-temperatura").precision]}}
+    except PresupuestoAgotado:  # sin B para medir: se queda la τ = 0.0 determinista
+        return base, {}
     for t in temperaturas:
         cfg = {**base, "temperatura": float(t)}
-        ps = [reg.evaluar(cfg, "4-temperatura", f"semilla {s}", semilla=s).precision
-              for s in semillas]
+        try:
+            ps = [reg.evaluar(cfg, "4-temperatura", f"semilla {s}", semilla=s).precision
+                  for s in semillas]
+        except PresupuestoAgotado:
+            break
         resumen[float(t)] = {"precisiones": ps}
     for t, d in resumen.items():
         ps = d["precisiones"]
@@ -171,7 +201,10 @@ def busqueda_aleatoria(reg, configs, evaluaciones, semilla_rng=0):
     rng = random.Random(semilla_rng)
     mejor = (-1.0, None)
     for c in rng.sample(configs, evaluaciones):
-        p = reg.evaluar(c, "aleatoria").precision
+        try:
+            p = reg.evaluar(c, "aleatoria").precision
+        except PresupuestoAgotado:
+            break
         if p > mejor[0]:
             mejor = (p, c)
     return mejor
