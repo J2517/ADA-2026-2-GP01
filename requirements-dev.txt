@@ -1,3 +1,8 @@
 # Pruebas locales (no necesitan GPU, ni modelo, ni torch).
 # busqueda.py, registro.py y evaluacion.py solo usan la biblioteca estándar de Python.
 pytest
+
+# Segunda parte: experimentos.py (gráficas) y parte2_G01.ipynb (tablas).
+# sintetico.py y algoritmos.py solo usan la biblioteca estándar.
+matplotlib
+pandas

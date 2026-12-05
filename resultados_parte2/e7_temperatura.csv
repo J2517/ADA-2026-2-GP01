@@ -1,0 +1,3 @@
+temperatura,ks,C,nodos_peor_caso,nodos_medidos_bt,peor_caso_consultas_exacto,sh_consultas_sin_tope,sh_consultas_con_tope_n,sh_consultas_medidas,coord_eval_por_pasada,coord_cota_consultas
+False,2x2x3x3x4,144,198,23,21600,2656,2444,2444,14,86
+True,2x2x3x3x4x3,432,630,26,64800,8160,7012,7012,17,104

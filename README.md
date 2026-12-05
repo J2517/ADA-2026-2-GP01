@@ -6,7 +6,7 @@
 |---|---|
 | Integrante | Jackeline Rivera Aguilera |
 | Grupo / subproyecto | G01 · Proyecto Oráculo (búsqueda de la configuración de prompt) |
-| Entrega | Primera entrega (semanas 1–4): formalización, NP-dureza y solución base |
+| Entregas | **Primera** (semanas 1–4): formalización, NP-dureza y solución base sobre el oráculo real · **Segunda** (enunciado [`docs/Proyecto_ADAG1.docx`](docs/Proyecto_ADAG1.docx)): reducción desde Cobertura Máxima, algoritmos 1–4, variantes y validación experimental con instancias sintéticas |
 | Versión entregada | rama `main` |
 | Repositorio base | Fork de [DanielMelo404/Proyecto-Oraculo-AyD](https://github.com/DanielMelo404/Proyecto-Oraculo-AyD). Sus instrucciones originales están en [`docs/README_original_curso.md`](docs/README_original_curso.md) |
 
@@ -26,6 +26,20 @@ Elegir un índice (0–7) para cada una de las cinco ranuras del prompt (`rol`, 
 
 La nota no sale de estos números: la profesora evalúa `entrega.json` sobre un conjunto de prueba privado con [`evaluacion_G01.ipynb`](evaluacion_G01.ipynb).
 
+## Segunda parte: algoritmos y validación experimental
+
+Sobre instancias **sintéticas** de tamaño creciente, sin GPU. Las deducciones completas están en [`docs/PARTE2_ANALISIS.md`](docs/PARTE2_ANALISIS.md).
+
+| Algoritmo | Eficiencia deducida | Validación |
+|---|---|---|
+| 1 · Backtracking con poda por cota superior (exacto) | peor caso n·(N + \|C\| + 1) = O(\|C\|·n) | nodos del peor caso = N exactamente; pendiente log-log en n: 1.00 |
+| 2 · Successive Halving | \|C\|·n0·log2\|C\| consultas, sin depender de n | consultas medidas = fórmula para \|C\| = 16…4096 |
+| 3 · Descenso por coordenadas | ≤ (1 + I·Σk)·n0 = O(I·m·k_max·n0) | siempre bajo la cota; óptimos locales medidos (E6) |
+| 4 · Reparto de B: uniforme vs adaptativo vs UCB1 | B consultas | el adaptativo pierde 3.8 puntos con B = 4·\|C\|; el uniforme, 18.8 |
+| Variantes 4.5 | temperatura (\|C\| = 432) y UCB1 | E5 con \|C\| = 432 |
+
+NP-dureza: reducción **Cobertura Máxima ≤p configuración de prompts** (sección 2 del análisis), comprobada en `tests/test_parte2.py`.
+
 ## Notebooks
 
 | Notebook | Para qué | Colab |
@@ -33,6 +47,7 @@ La nota no sale de estos números: la profesora evalúa `entrega.json` sobre un 
 | [`busqueda_G01_resultado.ipynb`](busqueda_G01_resultado.ipynb) | **Evidencia de la búsqueda**: ejecución completa con salidas, trazas, interpretación, curva y validación | Solo lectura |
 | [`busqueda_G01.ipynb`](busqueda_G01.ipynb) | El mismo notebook, sin salidas, para volver a ejecutar la búsqueda | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J2517/ADA-2026-2-GP01/blob/main/busqueda_G01.ipynb) |
 | [`evaluacion_G01.ipynb`](evaluacion_G01.ipynb) | **Evaluación** de `entrega.json` sobre datos privados, sin editar nada | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J2517/ADA-2026-2-GP01/blob/main/evaluacion_G01.ipynb) |
+| [`parte2_G01.ipynb`](parte2_G01.ipynb) | **Segunda parte**: algoritmos 1–4, reducción, experimentos y gráficas (ejecutado; solo CPU) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J2517/ADA-2026-2-GP01/blob/main/parte2_G01.ipynb) |
 | [`proyecto_oraculo.ipynb`](proyecto_oraculo.ipynb) | Notebook original del curso (sin modificar), como referencia | — |
 
 ## Estructura del repositorio
@@ -42,6 +57,11 @@ ADA-2026-2-GP01/
 ├── busqueda.py                    # Algoritmo de búsqueda (fases 0–4)
 ├── registro.py                    # Bitácora de evaluaciones y exportación a CSV
 ├── evaluacion.py                  # Carga/validación de entrega.json, lectura de datos, verificadores
+├── sintetico.py                   # 2ª parte: instancias sintéticas, reducción y oráculo que cobra consultas
+├── algoritmos.py                  # 2ª parte: backtracking, fuerza bruta, SH, coordenadas, repartos, UCB1
+├── experimentos.py                # 2ª parte: mediciones, ajuste contra T(n) y gráficas
+├── parte2_G01.ipynb               # 2ª parte: notebook ejecutado
+├── resultados_parte2/             # 2ª parte: CSV y PNG de los experimentos
 ├── busqueda_G01.ipynb             # Notebook de búsqueda (limpio)
 ├── busqueda_G01_resultado.ipynb   # Notebook de búsqueda ejecutado (evidencia)
 ├── evaluacion_G01.ipynb           # Notebook de evaluación para la profesora
@@ -56,6 +76,8 @@ ADA-2026-2-GP01/
 ├── tests/                         # Pruebas con un oráculo simulado (sin GPU)
 └── docs/
     ├── MANUAL_TECNICO.md          # Manual técnico de la solución base
+    ├── PARTE2_ANALISIS.md         # 2ª parte: reducción, deducción de T(n) y validación experimental
+    ├── Proyecto_ADAG1.docx        # Enunciado de la segunda parte
     └── README_original_curso.md   # Instrucciones originales del repositorio del curso
 ```
 
@@ -80,12 +102,20 @@ ADA-2026-2-GP01/
 pip install -r requirements-dev.txt
 python -m pytest -q tests/
 ```
-Resultado esperado: `27 passed`.
+Resultado esperado: `77 passed`.
+
+### Segunda parte (local o Colab, solo CPU, ≈ 1 min)
+```bash
+python experimentos.py          # CSV y PNG en resultados_parte2/
+python experimentos.py rapido   # versión corta (≈ 5 s)
+```
+O abrir [`parte2_G01.ipynb`](parte2_G01.ipynb) y ejecutar todo.
 
 ## Documentación
 
 - **Manual técnico:** [`docs/MANUAL_TECNICO.md`](docs/MANUAL_TECNICO.md). Entorno, arquitectura, algoritmo, formatos de entrada/salida, uso, pruebas y limitaciones.
-- **Informe académico** (formalización, NP-dureza por reducción desde 3-SAT, proceso y resultados): se entrega aparte.
+- **Análisis de la segunda parte:** [`docs/PARTE2_ANALISIS.md`](docs/PARTE2_ANALISIS.md). Reducción desde Cobertura Máxima, T(n) de cada algoritmo, garantías citadas y validación experimental.
+- **Informe académico** de la primera entrega (formalización, NP-dureza por reducción desde 3-SAT, proceso y resultados): se entregó aparte.
 
 ## Créditos
 

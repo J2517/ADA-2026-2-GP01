@@ -13,7 +13,7 @@ Autora: Jackeline Rivera Aguilera · Versión: rama `main`, primera entrega (sem
 6. [Uso paso a paso](#6-uso-paso-a-paso)
 7. [Validación: pruebas disponibles](#7-validación-pruebas-disponibles)
 8. [Limitaciones, errores conocidos y supuestos](#8-limitaciones-errores-conocidos-y-supuestos)
-9. [Componentes aún no desarrollados](#9-componentes-aún-no-desarrollados)
+9. [Segunda parte y componentes pendientes](#9-segunda-parte-y-componentes-pendientes)
 10. [Referencias](#10-referencias)
 
 ---
@@ -313,16 +313,22 @@ Además se verificó, fuera de las pruebas automáticas, que:
 - El caché del oráculo identifica las instancias por `id`, no por su contenido. El notebook de evaluación usa un caché por archivo (huella MD5) para no mezclar datos.
 - Al generar por lotes en fp16, el agrupamiento de prompts puede cambiar mínimamente alguna respuesta. Por eso la demostración puede diferir en alguna instancia de la validación.
 
-## 9. Componentes aún no desarrollados
+## 9. Segunda parte y componentes pendientes
 
-Esta es la solución base de la primera entrega. Faltan, según el cronograma del curso:
+La segunda parte ya está implementada. Su análisis formal y sus resultados están en [`PARTE2_ANALISIS.md`](PARTE2_ANALISIS.md):
 
-- **Algoritmo exacto:** backtracking con poda por cota superior, con la deducción formal de su T(n).
-- **Successive Halving** (divide y vencerás por rondas) y su costo |C|·n₀·log₂|C|.
-- **Comparación del reparto del presupuesto:** uniforme frente a adaptativo.
-- **Variantes:** espacio extendido con temperatura como decisión, bandidos UCB1, recocido simulado o algoritmo genético.
-- **Validación experimental:** generación de instancias sintéticas de tamaño creciente (al menos 5 tamaños), medición de tiempos y contraste con la T(n) teórica. El oráculo simulado de `tests/` es la base prevista para el generador.
-- **Comparación con la búsqueda aleatoria** usando el mismo número de evaluaciones. Está implementada (`busqueda_aleatoria`, última celda del notebook), pero no se ejecutó por costo de GPU.
+| Módulo | Responsabilidad |
+|---|---|
+| `sintetico.py` | Modelo sintético (opciones que cubren y rompen familias de reglas), generadores (`generar`, `desde_cobertura` = la reducción, `peor_caso_poda`, `trampa_optimo_local`) y `OraculoSintetico`, que cobra cada consulta y hace cumplir *B* |
+| `algoritmos.py` | `fuerza_bruta`, `backtracking` (exacto, poda por cota superior), `successive_halving` y `costo_sh`, `coordenadas`, `reparto_uniforme`, `sh_con_presupuesto` (adaptativo) y `ucb1` (variante) |
+| `experimentos.py` | Experimentos E1–E7: tiempo y conteos contra n y \|C\|, ajuste contra T(n), reparto del presupuesto y óptimos locales. Escribe CSV y PNG en `resultados_parte2/` |
+| `parte2_G01.ipynb` | Ejecuta todo lo anterior y muestra tablas y gráficas (solo CPU) |
+| `tests/test_parte2.py` | 50 pruebas: exacto = fuerza bruta, la reducción preserva el óptimo, costos exactos de SH, cotas de coordenadas, ningún reparto pasa de *B* |
+
+Siguen pendientes:
+
+- la variante de **recocido simulado / algoritmo genético** (el enunciado pide al menos una de las variantes de 4.5; están hechas la temperatura y UCB1);
+- la **comparación con la búsqueda aleatoria** sobre el oráculo real (`busqueda_aleatoria`, última celda de `busqueda_G01.ipynb`), que no se ejecutó por costo de GPU.
 
 ## 10. Referencias
 
