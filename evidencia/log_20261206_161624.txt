@@ -1,0 +1,79 @@
+Proyecto Oráculo · G01 · controles G1 · 2026-12-06 16:16:24
+datos: C:\Users\JackelineR\OneDrive\Escritorio\Algoritmos\ADA-2026-2-GP01\datos_visibles.json  (100 búsqueda + 87 validación)
+semilla: 2026   casos: base, backtracking, es, es-temperatura, contraejemplo, local-vs-recocido, ucb1-vs-uniforme
+
+══ base ══
+Solución base: rol5·estr2·form0·esti6·cier3  precisión 31%  (83 evaluaciones, 8300 consultas, 1-opt=True, 0.02s)
+  → evidencia: evidencia\base.json
+
+══ backtracking ══
+Backtracking (referencia exacta): rol5·estr2·form0·esti6·cier3  31/100 aciertos  nodos 40 de 37448  podados 35  0.001s
+  → evidencia: evidencia\backtracking.json
+
+══ es ══
+Eliminación sucesiva |C| = 32768, n0 = 1, n = 100
+   r  |C_r|  n_r consultas acumulado
+   0  32768    1     32768     32768
+   1  16384    2     32768     65536
+   2   8192    4     32768     98304
+   3   4096    8     32768    131072
+   4   2048   16     32768    163840
+   5   1024   32     32768    196608
+   6    512   64     32768    229376
+   7    256  100     25600    254976
+   8    128  100     12800    267776
+   9     64  100      6400    274176
+  10     32  100      3200    277376
+  11     16  100      1600    278976
+  12      8  100       800    279776
+  13      4  100       400    280176
+  14      2  100       200    280376
+  TOTAL 280376 consultas (fórmula 280376)  ganadora rol5·estr5·form0·esti6·cier3  30/100 (óptimo 31)  validación 35.6%  0.20s
+  → evidencia: evidencia\es.json
+
+══ es-temperatura ══
+Eliminación sucesiva |C| = 98304, n0 = 1, n = 100
+   r  |C_r|  n_r consultas acumulado
+   0  98304    1     98304     98304
+   1  49152    2     98304    196608
+   2  24576    4     98304    294912
+   3  12288    8     98304    393216
+   4   6144   16     98304    491520
+   5   3072   32     98304    589824
+   6   1536   64     98304    688128
+   7    768  100     76800    764928
+   8    384  100     38400    803328
+   9    192  100     19200    822528
+  10     96  100      9600    832128
+  11     48  100      4800    836928
+  12     24  100      2400    839328
+  13     12  100      1200    840528
+  14      6  100       600    841128
+  15      3  100       300    841428
+  TOTAL 841428 consultas (fórmula 841428)  ganadora rol5·estr2·form0·esti6·cier3·τ0.0  31/100 (óptimo 31)  validación 36.8%  0.74s
+  → evidencia: evidencia\es-temperatura.json
+
+══ contraejemplo ══
+Contraejemplo de la búsqueda local: {'(A1,B1)': 1, '(A1,B2)': 0, '(A2,B1)': 0, '(A2,B2)': 2}
+  búsqueda local desde (A1,B1) → (A1,B1) con valor 1 (convergió: True)
+  recocido simulado desde (A1,B1) → (A2,B2) con valor 2 (aceptó 6 pasos peores)   óptimo = 2
+  → evidencia: evidencia\contraejemplo.json
+
+══ local-vs-recocido ══
+Búsqueda local vs recocido simulado (30 inicios al azar, |C| = 32 768, óptimo 31):
+  local:    aciertos {'media': 30.133, 'desv': 4.667, 'min': 5, 'max': 31}  consultas 8113  óptimo en 29/30
+  recocido: aciertos {'media': 31, 'desv': 0.0, 'min': 31, 'max': 31}  consultas 12040  óptimo en 30/30   (0.4s)
+  → evidencia: evidencia\local-vs-recocido.json
+
+══ ucb1-vs-uniforme ══
+UCB1 vs reparto uniforme  (K = 32768, n = 100, óptimo 31/100, 100 repeticiones)
+         B  B/K |           uniforme |               UCB1 |  s unif  s ucb1
+     32768    1 |   9.7% ±  4.9%    |   9.7% ±  4.9%    |   0.024   0.019
+     65536    2 |  11.1% ±  4.7%    |  11.9% ±  5.5%    |   0.039   0.093
+    131072    4 |  15.8% ±  5.3%    |  18.1% ±  5.5%    |   0.061   0.251
+    262144    8 |  18.3% ±  4.9%    |  20.9% ±  4.7%    |   0.097   0.576
+    524288   16 |  20.7% ±  4.6%    |  22.9% ±  4.0%    |   0.202   1.845
+  → evidencia: evidencia\ucb1-vs-uniforme.json
+
+Total: 323.6 s
+log: evidencia\log_20261206_161624.txt

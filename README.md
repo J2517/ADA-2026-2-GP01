@@ -6,7 +6,7 @@
 |---|---|
 | Integrante | Jackeline Rivera Aguilera |
 | Grupo / subproyecto | G01 · Proyecto Oráculo (búsqueda de la configuración de prompt) |
-| Entregas | **Primera** (semanas 1–4): formalización, NP-dureza y solución base sobre el oráculo real · **Segunda** (enunciado [`docs/Proyecto_ADAG1.docx`](docs/Proyecto_ADAG1.docx)): reducción desde Cobertura Máxima, algoritmos 1–4, variantes y validación experimental con instancias sintéticas |
+| Entregas | **Primera** (semanas 1–4): formalización, NP-dureza y solución base sobre el oráculo real · **Segunda** (enunciado [`docs/Proyecto_ADAG1.docx`](docs/Proyecto_ADAG1.docx)): reducción desde Cobertura Máxima, algoritmos 1–4, variantes y validación experimental con instancias sintéticas · **Guía 2026-B** (G1): eliminación sucesiva, búsqueda local y reparto uniforme sobre las 32 768 configuraciones, con temperatura, recocido simulado y UCB1 |
 | Versión entregada | rama `main` |
 | Repositorio base | Fork de [DanielMelo404/Proyecto-Oraculo-AyD](https://github.com/DanielMelo404/Proyecto-Oraculo-AyD). Sus instrucciones originales están en [`docs/README_original_curso.md`](docs/README_original_curso.md) |
 
@@ -26,7 +26,57 @@ Elegir un índice (0–7) para cada una de las cinco ranuras del prompt (`rol`, 
 
 La nota no sale de estos números: la profesora evalúa `entrega.json` sobre un conjunto de prueba privado con [`evaluacion_G01.ipynb`](evaluacion_G01.ipynb).
 
-## Segunda parte: algoritmos y validación experimental
+## Segunda entrega: casos de control de la guía
+
+Sigue la [guía de la segunda entrega](docs/Guia_Segunda_Entrega_ADAG_2026B_Resumen.pdf) para el **G1 · Oráculo**. El informe por pieza (tamaño de la entrada, deducción de T(n), garantía o contraejemplo y medición) está en [`docs/INFORME_SEGUNDA_ENTREGA_G1.md`](docs/INFORME_SEGUNDA_ENTREGA_G1.md).
+
+**Espacio:** 5 ranuras × 8 opciones = **32 768** configuraciones con temperatura 0.0, o **98 304** con 0.0, 0.3 y 0.7. La búsqueda usa las **100** instancias de `busqueda`; las **87** de validación no se usan para buscar.
+
+**Emparejamiento declarado** (cada algoritmo recibe exactamente una variante):
+
+| Algoritmo | Variante |
+|---|---|
+| Eliminación sucesiva | Temperatura |
+| Búsqueda local por coordenadas | Recocido simulado (metaheurística) |
+| Reparto uniforme | UCB1 |
+
+El backtracking de la primera parte queda como referencia exacta.
+
+**Comandos** (local, solo CPU, Python 3.10+, sin dependencias para los controles). Cada uno imprime el resultado y guarda `evidencia/<caso>.json` con el resultado, el tiempo, la traza y la semilla (fija: 2026).
+
+| Caso de control | Comando | Resultado esperado |
+|---|---|---|
+| Solución base de la 1ª entrega (sigue corriendo) | `python controles_g1.py base` | óptimo local 1-opt, 31/100 |
+| Backtracking: referencia exacta | `python controles_g1.py backtracking` | 31/100 |
+| Eliminación sucesiva, n0 = 1, n = 100 | `python controles_g1.py es` | **280 376 consultas** |
+| Eliminación sucesiva + temperatura (98 304) | `python controles_g1.py es-temperatura` | **841 428 consultas** |
+| Contraejemplo de la búsqueda local | `python controles_g1.py contraejemplo` | desde (A1, B1) se queda en **1**; el recocido llega a 2 |
+| Recocido simulado vs búsqueda local | `python controles_g1.py local-vs-recocido` | 30 inicios al azar |
+| UCB1 vs reparto uniforme | `python controles_g1.py ucb1-vs-uniforme` | 5 valores de B × **100 repeticiones** |
+| Todos | `python controles_g1.py todos` | ≈ 6 min |
+
+**Con otros datos (p. ej. los del monitor) y con log:**
+
+```bash
+python controles_g1.py todos --datos sus_datos.json            # ≈ 6 min
+python controles_g1.py todos --datos sus_datos.json --rapido   # < 1 min (UCB1: 10 repeticiones; recocido: 10 inicios)
+```
+
+- `--datos` acepta una lista JSON de instancias con el formato de `datos_visibles.json`. Si no traen `split`, el ≈ 53 % inicial va a búsqueda y el resto a validación. Si no traen `ids`, la familia se toma de `familia` (o de `restriccion`).
+- Con `--datos`, la evidencia va a `evidencia/<nombre del archivo>/` y no pisa la entregada.
+- Toda ejecución guarda la salida completa de la consola en `log_<fecha>_<hora>.txt` dentro de esa carpeta. Ese archivo es el historial de la ejecución.
+
+También se pueden correr todos, con tablas y gráficas, en [`segunda_entrega_G01.ipynb`](segunda_entrega_G01.ipynb) (Colab o local, solo CPU).
+
+**Medición contra T(n):**
+
+```bash
+python mediciones_g1.py   # 5+ tamaños por pieza → evidencia/mediciones.csv y evidencia/med_*.png (requiere matplotlib)
+```
+
+La evidencia se corre con una caja simulada con la misma forma que el oráculo real (`espacio_g1.oraculo_simulado`): las 100 + 87 instancias reales y el catálogo 5 × 8. Con el oráculo real, a ≈ 1,8 s por consulta, las 280 376 consultas serían ≈ 140 h de GPU. `espacio_g1.CajaReal` conecta los mismos algoritmos con `oraculo.Oraculo` en Colab. El número de consultas no depende de la caja.
+
+## Segunda parte (versión anterior): algoritmos sobre instancias sintéticas
 
 Sobre instancias **sintéticas** de tamaño creciente, sin GPU. Las deducciones completas están en [`docs/PARTE2_ANALISIS.md`](docs/PARTE2_ANALISIS.md).
 
@@ -47,6 +97,7 @@ NP-dureza: reducción **Cobertura Máxima ≤p configuración de prompts** (secc
 | [`busqueda_G01_resultado.ipynb`](busqueda_G01_resultado.ipynb) | **Evidencia de la búsqueda**: ejecución completa con salidas, trazas, interpretación, curva y validación | Solo lectura |
 | [`busqueda_G01.ipynb`](busqueda_G01.ipynb) | El mismo notebook, sin salidas, para volver a ejecutar la búsqueda | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J2517/ADA-2026-2-GP01/blob/main/busqueda_G01.ipynb) |
 | [`evaluacion_G01.ipynb`](evaluacion_G01.ipynb) | **Evaluación** de `entrega.json` sobre datos privados, sin editar nada | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J2517/ADA-2026-2-GP01/blob/main/evaluacion_G01.ipynb) |
+| [`segunda_entrega_G01.ipynb`](segunda_entrega_G01.ipynb) | **Segunda entrega (guía 2026-B)**: todos los casos de control (280 376, 841 428, contraejemplo, recocido, UCB1 vs uniforme) y las mediciones contra T(n) (ejecutado; solo CPU) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J2517/ADA-2026-2-GP01/blob/main/segunda_entrega_G01.ipynb) |
 | [`parte2_G01.ipynb`](parte2_G01.ipynb) | **Segunda parte**: algoritmos 1–4, reducción, experimentos y gráficas (ejecutado; solo CPU) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/J2517/ADA-2026-2-GP01/blob/main/parte2_G01.ipynb) |
 | [`proyecto_oraculo.ipynb`](proyecto_oraculo.ipynb) | Notebook original del curso (sin modificar), como referencia | — |
 
@@ -60,6 +111,12 @@ ADA-2026-2-GP01/
 ├── sintetico.py                   # 2ª parte: instancias sintéticas, reducción y oráculo que cobra consultas
 ├── algoritmos.py                  # 2ª parte: backtracking, fuerza bruta, SH, coordenadas, repartos, UCB1
 ├── experimentos.py                # 2ª parte: mediciones, ajuste contra T(n) y gráficas
+├── espacio_g1.py                  # 2ª entrega (guía): espacio 32 768 / 98 304, particiones, caja simulada y CajaReal
+├── variantes_g1.py                # 2ª entrega (guía): eliminación sucesiva, recocido, reparto uniforme, UCB1
+├── controles_g1.py                # 2ª entrega (guía): un comando por caso de control → evidencia/
+├── mediciones_g1.py               # 2ª entrega (guía): tiempo en 5+ tamaños contra T(n) → evidencia/
+├── evidencia/                     # 2ª entrega (guía): JSON de cada control, mediciones.csv y gráficas
+├── segunda_entrega_G01.ipynb      # 2ª entrega (guía): notebook ejecutado con todos los controles
 ├── parte2_G01.ipynb               # 2ª parte: notebook ejecutado
 ├── resultados_parte2/             # 2ª parte: CSV y PNG de los experimentos
 ├── busqueda_G01.ipynb             # Notebook de búsqueda (limpio)
@@ -77,6 +134,8 @@ ADA-2026-2-GP01/
 └── docs/
     ├── MANUAL_TECNICO.md          # Manual técnico de la solución base
     ├── PARTE2_ANALISIS.md         # 2ª parte: reducción, deducción de T(n) y validación experimental
+    ├── INFORME_SEGUNDA_ENTREGA_G1.md  # 2ª entrega (guía): una sección por pieza
+    ├── Guia_Segunda_Entrega_ADAG_2026B_Resumen.pdf  # Guía de requisitos
     ├── Proyecto_ADAG1.docx        # Enunciado de la segunda parte
     └── README_original_curso.md   # Instrucciones originales del repositorio del curso
 ```
@@ -102,7 +161,7 @@ ADA-2026-2-GP01/
 pip install -r requirements-dev.txt
 python -m pytest -q tests/
 ```
-Resultado esperado: `77 passed`.
+Resultado esperado: `102 passed`.
 
 ### Segunda parte (local o Colab, solo CPU, ≈ 1 min)
 ```bash
@@ -114,6 +173,7 @@ O abrir [`parte2_G01.ipynb`](parte2_G01.ipynb) y ejecutar todo.
 ## Documentación
 
 - **Manual técnico:** [`docs/MANUAL_TECNICO.md`](docs/MANUAL_TECNICO.md). Entorno, arquitectura, algoritmo, formatos de entrada/salida, uso, pruebas y limitaciones.
+- **Informe de la segunda entrega (guía 2026-B):** [`docs/INFORME_SEGUNDA_ENTREGA_G1.md`](docs/INFORME_SEGUNDA_ENTREGA_G1.md). Una sección por pieza: tamaño, T(n), garantía o contraejemplo y medición.
 - **Análisis de la segunda parte:** [`docs/PARTE2_ANALISIS.md`](docs/PARTE2_ANALISIS.md). Reducción desde Cobertura Máxima, T(n) de cada algoritmo, garantías citadas y validación experimental.
 - **Informe académico** de la primera entrega (formalización, NP-dureza por reducción desde 3-SAT, proceso y resultados): se entregó aparte.
 
