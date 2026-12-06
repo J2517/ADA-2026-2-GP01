@@ -20,6 +20,7 @@ función correcta, esa razón se mantiene casi constante.
 
 import csv
 import os
+import sys
 import random
 import statistics as st
 import time
@@ -162,6 +163,10 @@ def graficar(filas):
 
 
 def main():
+    try:                                  # Windows: consola/redirección en cp1252
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
     os.makedirs(DIR, exist_ok=True)
     filas = []
     for nombre, fn in (("eliminación sucesiva", lambda: medir_es(False)),
