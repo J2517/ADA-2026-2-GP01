@@ -1,0 +1,178 @@
+{
+ "datos": "datos_visibles.json",
+ "caso": "es",
+ "semilla": 2026,
+ "segundos": 0.201,
+ "resultado": {
+  "config": {
+   "rol": 5,
+   "estrategia": 5,
+   "formato": 0,
+   "estilo": 6,
+   "cierre": 3,
+   "temperatura": 0.0
+  },
+  "etiqueta": "rol5·estr5·form0·esti6·cier3",
+  "aciertos_busqueda": 30,
+  "precision_busqueda": 0.3,
+  "precision_validacion": 0.3563,
+  "tam_C": 32768,
+  "n0": 1,
+  "n": 100,
+  "consultas": 280376,
+  "consultas_formula": 280376,
+  "optimo_backtracking": 31
+ },
+ "traza": [
+  {
+   "ronda": 0,
+   "candidatos": 32768,
+   "n_r": 1,
+   "consultas": 32768,
+   "acumulado": 32768,
+   "pasan": 16384,
+   "mejor_aciertos": 0,
+   "corte_aciertos": 0
+  },
+  {
+   "ronda": 1,
+   "candidatos": 16384,
+   "n_r": 2,
+   "consultas": 32768,
+   "acumulado": 65536,
+   "pasan": 8192,
+   "mejor_aciertos": 0,
+   "corte_aciertos": 0
+  },
+  {
+   "ronda": 2,
+   "candidatos": 8192,
+   "n_r": 4,
+   "consultas": 32768,
+   "acumulado": 98304,
+   "pasan": 4096,
+   "mejor_aciertos": 4,
+   "corte_aciertos": 1
+  },
+  {
+   "ronda": 3,
+   "candidatos": 4096,
+   "n_r": 8,
+   "consultas": 32768,
+   "acumulado": 131072,
+   "pasan": 2048,
+   "mejor_aciertos": 1,
+   "corte_aciertos": 1
+  },
+  {
+   "ronda": 4,
+   "candidatos": 2048,
+   "n_r": 16,
+   "consultas": 32768,
+   "acumulado": 163840,
+   "pasan": 1024,
+   "mejor_aciertos": 5,
+   "corte_aciertos": 1
+  },
+  {
+   "ronda": 5,
+   "candidatos": 1024,
+   "n_r": 32,
+   "consultas": 32768,
+   "acumulado": 196608,
+   "pasan": 512,
+   "mejor_aciertos": 12,
+   "corte_aciertos": 4
+  },
+  {
+   "ronda": 6,
+   "candidatos": 512,
+   "n_r": 64,
+   "consultas": 32768,
+   "acumulado": 229376,
+   "pasan": 256,
+   "mejor_aciertos": 19,
+   "corte_aciertos": 8
+  },
+  {
+   "ronda": 7,
+   "candidatos": 256,
+   "n_r": 100,
+   "consultas": 25600,
+   "acumulado": 254976,
+   "pasan": 128,
+   "mejor_aciertos": 30,
+   "corte_aciertos": 17
+  },
+  {
+   "ronda": 8,
+   "candidatos": 128,
+   "n_r": 100,
+   "consultas": 12800,
+   "acumulado": 267776,
+   "pasan": 64,
+   "mejor_aciertos": 30,
+   "corte_aciertos": 19
+  },
+  {
+   "ronda": 9,
+   "candidatos": 64,
+   "n_r": 100,
+   "consultas": 6400,
+   "acumulado": 274176,
+   "pasan": 32,
+   "mejor_aciertos": 30,
+   "corte_aciertos": 21
+  },
+  {
+   "ronda": 10,
+   "candidatos": 32,
+   "n_r": 100,
+   "consultas": 3200,
+   "acumulado": 277376,
+   "pasan": 16,
+   "mejor_aciertos": 30,
+   "corte_aciertos": 23
+  },
+  {
+   "ronda": 11,
+   "candidatos": 16,
+   "n_r": 100,
+   "consultas": 1600,
+   "acumulado": 278976,
+   "pasan": 8,
+   "mejor_aciertos": 30,
+   "corte_aciertos": 25
+  },
+  {
+   "ronda": 12,
+   "candidatos": 8,
+   "n_r": 100,
+   "consultas": 800,
+   "acumulado": 279776,
+   "pasan": 4,
+   "mejor_aciertos": 30,
+   "corte_aciertos": 25
+  },
+  {
+   "ronda": 13,
+   "candidatos": 4,
+   "n_r": 100,
+   "consultas": 400,
+   "acumulado": 280176,
+   "pasan": 2,
+   "mejor_aciertos": 30,
+   "corte_aciertos": 27
+  },
+  {
+   "ronda": 14,
+   "candidatos": 2,
+   "n_r": 100,
+   "consultas": 200,
+   "acumulado": 280376,
+   "pasan": 1,
+   "mejor_aciertos": 30,
+   "corte_aciertos": 30
+  }
+ ]
+}

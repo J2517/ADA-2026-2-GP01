@@ -1,0 +1,85 @@
+{
+ "datos": "datos_visibles.json",
+ "caso": "ucb1-vs-uniforme",
+ "semilla": 2026,
+ "segundos": 322.15,
+ "segundos_mascaras": 1.33,
+ "resultado": {
+  "K": 32768,
+  "n": 100,
+  "optimo": 0.31,
+  "repeticiones": 100
+ },
+ "traza": [
+  {
+   "B": 32768,
+   "B_sobre_K": 1,
+   "uniforme_media": 0.0972,
+   "uniforme_desv": 0.0492,
+   "ucb1_media": 0.0972,
+   "ucb1_desv": 0.0492,
+   "uniforme_validacion": 0.1107,
+   "ucb1_validacion": 0.1107,
+   "ucb1_gana": 0,
+   "empates": 100,
+   "seg_uniforme": 0.0243,
+   "seg_ucb1": 0.0188
+  },
+  {
+   "B": 65536,
+   "B_sobre_K": 2,
+   "uniforme_media": 0.1109,
+   "uniforme_desv": 0.0473,
+   "ucb1_media": 0.1193,
+   "ucb1_desv": 0.055,
+   "uniforme_validacion": 0.1263,
+   "ucb1_validacion": 0.138,
+   "ucb1_gana": 53,
+   "empates": 6,
+   "seg_uniforme": 0.0394,
+   "seg_ucb1": 0.0934
+  },
+  {
+   "B": 131072,
+   "B_sobre_K": 4,
+   "uniforme_media": 0.1577,
+   "uniforme_desv": 0.053,
+   "ucb1_media": 0.1815,
+   "ucb1_desv": 0.0555,
+   "uniforme_validacion": 0.1739,
+   "ucb1_validacion": 0.2005,
+   "ucb1_gana": 61,
+   "empates": 4,
+   "seg_uniforme": 0.0612,
+   "seg_ucb1": 0.2512
+  },
+  {
+   "B": 262144,
+   "B_sobre_K": 8,
+   "uniforme_media": 0.1832,
+   "uniforme_desv": 0.0489,
+   "ucb1_media": 0.209,
+   "ucb1_desv": 0.0469,
+   "uniforme_validacion": 0.2041,
+   "ucb1_validacion": 0.2356,
+   "ucb1_gana": 63,
+   "empates": 2,
+   "seg_uniforme": 0.0965,
+   "seg_ucb1": 0.5763
+  },
+  {
+   "B": 524288,
+   "B_sobre_K": 16,
+   "uniforme_media": 0.2066,
+   "uniforme_desv": 0.0456,
+   "ucb1_media": 0.2289,
+   "ucb1_desv": 0.0397,
+   "uniforme_validacion": 0.231,
+   "ucb1_validacion": 0.2579,
+   "ucb1_gana": 64,
+   "empates": 8,
+   "seg_uniforme": 0.2016,
+   "seg_ucb1": 1.8445
+  }
+ ]
+}

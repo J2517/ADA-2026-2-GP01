@@ -1,0 +1,29 @@
+{
+ "datos": "datos_visibles.json",
+ "caso": "backtracking",
+ "semilla": 2026,
+ "segundos": 0.0007,
+ "resultado": {
+  "config": {
+   "rol": 5,
+   "estrategia": 2,
+   "formato": 0,
+   "estilo": 6,
+   "cierre": 3,
+   "temperatura": 0.0
+  },
+  "etiqueta": "rol5·estr2·form0·esti6·cier3",
+  "aciertos_busqueda": 31,
+  "precision_busqueda": 0.31,
+  "precision_validacion": 0.3678,
+  "tam_C": 32768,
+  "n": 100
+ },
+ "traza": {
+  "nodos": 40,
+  "podados": 35,
+  "hojas": 1,
+  "operaciones": 1371,
+  "nodos_peor_caso": 37448
+ }
+}
