@@ -54,7 +54,7 @@ def costo_eliminacion_sucesiva(tam_C, n0=1, n=100):
     return total
 
 
-def eliminacion_sucesiva(p, oraculo, n0=1, rng=None, configs=None):
+def eliminacion_sucesiva(p, oraculo, n0=1, rng=None, configs=None, regla=0):
     """Successive Halving / eliminación sucesiva por rondas.
 
     En la ronda r, todos los sobrevivientes se evalúan en la MISMA muestra
@@ -63,7 +63,15 @@ def eliminacion_sucesiva(p, oraculo, n0=1, rng=None, configs=None):
     ⌊|C_r|/2⌋ mejores; los empates se rompen al azar con `rng` (semilla fija).
 
     Devuelve (config, stats) con la traza de cada ronda.
+
+    Sustentación individual · regla 1 (`regla=1`; con `regla=0` queda
+    exactamente lo entregado): al salir de la última ronda se prueba cambiar
+    el índice de UNA sola ranura de la configuración ganadora. Si la
+    precisión sobre las n instancias de búsqueda sube, se acepta, y se sigue
+    hasta que ningún cambio suba. Cada vecino nuevo cuesta n consultas.
     """
+    if regla not in (0, 1):
+        raise ValueError(f"regla debe ser 0 o 1 (llegó {regla})")
     rng = rng or random.Random(0)
     C = list(configs) if configs is not None else list(p.configuraciones())
     rondas, r, acumulado = [], 0, 0
@@ -79,7 +87,42 @@ def eliminacion_sucesiva(p, oraculo, n0=1, rng=None, configs=None):
                        "mejor_aciertos": puntaje[0][0], "corte_aciertos": puntaje[pasan - 1][0]})
         C = [c for _, _, c in puntaje[:pasan]]
         r += 1
-    return C[0], {"rondas": rondas, "consultas": acumulado}
+
+    if regla == 0:
+        return C[0], {"rondas": rondas, "consultas": acumulado}
+
+    # Regla 1: ascenso por cambios de una ranura sobre las n instancias.
+    todas = list(range(p.n))
+    cache = {}
+
+    def f(c):
+        nonlocal acumulado
+        if c not in cache:
+            cache[c] = oraculo.evaluar(c, todas)
+            acumulado += p.n
+        return cache[c]
+
+    ganadora_rondas = actual = C[0]
+    f_actual = f(actual)
+    cambios = []
+    while True:
+        mejor, f_mejor = actual, f_actual
+        for s in range(p.m):
+            for o in range(p.ks[s]):
+                if o != actual[s]:
+                    vecino = actual[:s] + (o,) + actual[s + 1:]
+                    if f(vecino) > f_mejor:
+                        mejor, f_mejor = vecino, f(vecino)
+        if f_mejor <= f_actual:
+            break
+        s = next(k for k in range(p.m) if mejor[k] != actual[k])
+        cambios.append({"ranura": s, "de": actual[s], "a": mejor[s],
+                        "aciertos_antes": f_actual, "aciertos_despues": f_mejor})
+        actual, f_actual = mejor, f_mejor
+    return actual, {"rondas": rondas, "consultas": acumulado, "regla": 1,
+                    "ganadora_rondas": ganadora_rondas,
+                    "aciertos_ganadora_rondas": cache[ganadora_rondas],
+                    "cambios": cambios}
 
 
 # ─────────────────────────────────────────────────────────────────────

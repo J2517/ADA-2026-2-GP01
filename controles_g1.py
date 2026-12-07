@@ -20,6 +20,8 @@ Opciones (se pueden combinar con cualquier caso):
                            (si no traen `split`: ≈ 53 % búsqueda, resto validación);
                            la evidencia va a evidencia/<ARCHIVO>/
     --rapido               menos repeticiones (UCB1: 10; recocido: 10 inicios)
+    --regla 1              sustentación individual: eliminación sucesiva con la
+                           regla 1 (python controles_g1.py es --regla 1)
 
 Cada ejecución guarda además el log completo de la consola en
 <carpeta de evidencia>/log_<fecha>_<hora>.txt.
@@ -42,6 +44,7 @@ import variantes_g1 as V
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "evidencia")
 SEMILLA = E.SEMILLA
+REGLA = 0          # sustentación individual: --regla 1 (0 = lo entregado)
 
 
 def _guardar(caso, datos):
@@ -106,26 +109,39 @@ def caso_backtracking():
 
 
 def _caso_es(con_temperatura):
-    nombre = "es-temperatura" if con_temperatura else "es"
+    nombre = ("es-temperatura" if con_temperatura else "es") + (f"_regla{REGLA}" if REGLA else "")
     p_b, p_v = E.oraculo_simulado(con_temperatura=con_temperatura)
     caja = E.caja_simulada(p_b)
     t0 = time.perf_counter()
-    c, stt = V.eliminacion_sucesiva(p_b, caja, n0=1, rng=random.Random(SEMILLA))
+    c, stt = V.eliminacion_sucesiva(p_b, caja, n0=1, rng=random.Random(SEMILLA), regla=REGLA)
     seg = time.perf_counter() - t0
     esperado = V.costo_eliminacion_sucesiva(p_b.tam_C, 1, p_b.n)
     _, opt, _ = A.backtracking(p_b)
     res = {"caso": nombre, "semilla": SEMILLA, "segundos": round(seg, 3),
            "resultado": {**_medir(p_b, p_v, c), "tam_C": p_b.tam_C, "n0": 1, "n": p_b.n,
                          "consultas": caja.consultas, "consultas_formula": esperado,
-                         "optimo_backtracking": opt},
+                         "optimo_backtracking": opt, "regla": REGLA,
+                         **{k: v for k, v in stt.items() if k not in ("rondas", "consultas", "regla")}},
            "traza": stt["rondas"]}
-    print(f"Eliminación sucesiva |C| = {p_b.tam_C}, n0 = 1, n = {p_b.n}")
+    print(f"Eliminación sucesiva |C| = {p_b.tam_C}, n0 = 1, n = {p_b.n}"
+          + (f"   · regla {REGLA}" if REGLA else ""))
     print(f"  {'r':>2} {'|C_r|':>6} {'n_r':>4} {'consultas':>9} {'acumulado':>9}")
     for x in stt["rondas"]:
         print(f"  {x['ronda']:>2} {x['candidatos']:>6} {x['n_r']:>4} {x['consultas']:>9} {x['acumulado']:>9}")
-    print(f"  TOTAL {caja.consultas} consultas (fórmula {esperado})  ganadora {E.etiqueta(c)}"
+    if REGLA == 1:
+        g = stt["ganadora_rondas"]
+        print(f"  regla 1: la última ronda dejó {E.etiqueta(g)} con {stt['aciertos_ganadora_rondas']}/{p_b.n}")
+        for x in stt["cambios"]:
+            print(f"  regla 1: {E.RANURAS[x['ranura']]} {x['de']} → {x['a']}:"
+                  f" {x['aciertos_antes']}/{p_b.n} → {x['aciertos_despues']}/{p_b.n}  (aceptado)")
+        print(f"  regla 1: ningún otro cambio de una ranura sube la precisión")
+    print(f"  TOTAL {caja.consultas} consultas" + ("" if REGLA else f" (fórmula {esperado})")
+          + f"  ganadora {E.etiqueta(c)}"
           f"  {p_b.aciertos(c)}/{p_b.n} (óptimo {opt})  validación {p_v.precision(c):.1%}  {seg:.2f}s")
-    assert caja.consultas == esperado
+    print(f"  Configuración elegida: {E.a_dict(c)}")
+    print(f"  Precisión sobre las {p_b.n} instancias de búsqueda: {p_b.aciertos(c)}/{p_b.n} = {p_b.precision(c):.1%}")
+    if not REGLA:
+        assert caja.consultas == esperado
     return _guardar(nombre, res)
 
 
@@ -279,7 +295,7 @@ class _Tee:
 
 
 def main(argv):
-    global DIR
+    global DIR, REGLA
     try:                                  # Windows: consola/redirección en cp1252
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
@@ -288,6 +304,12 @@ def main(argv):
     if "--rapido" in args:
         args.remove("--rapido")
         rapido = True
+    if "--regla" in args:
+        i = args.index("--regla")
+        if i + 1 >= len(args) or args[i + 1] != "1":
+            sys.exit("uso: --regla 1   (solo existe la regla 1, sobre `es`)")
+        REGLA = int(args.pop(i + 1))
+        args.pop(i)
     if "--datos" in args:
         i = args.index("--datos")
         if i + 1 >= len(args):
@@ -306,7 +328,10 @@ def main(argv):
             sys.exit(f"caso desconocido: {nombre}. Opciones: {', '.join(CASOS)} o todos")
 
     os.makedirs(DIR, exist_ok=True)
-    ruta_log = os.path.join(DIR, time.strftime("log_%Y%m%d_%H%M%S.txt"))
+    base_log = os.path.join(DIR, time.strftime("log_%Y%m%d_%H%M%S") + (f"_regla{REGLA}" if REGLA else ""))
+    ruta_log, k = base_log + ".txt", 2
+    while os.path.exists(ruta_log):       # dos corridas en el mismo segundo
+        ruta_log, k = f"{base_log}_{k}.txt", k + 1
     with open(ruta_log, "w", encoding="utf-8") as log:
         consola = sys.stdout
         sys.stdout = _Tee(consola, log)
@@ -314,7 +339,8 @@ def main(argv):
             busq, val = E.cargar_particiones()
             print(f"Proyecto Oráculo · G01 · controles G1 · {time.strftime('%Y-%m-%d %H:%M:%S')}")
             print(f"datos: {E.RUTA_DATOS}  ({len(busq)} búsqueda + {len(val)} validación)")
-            print(f"semilla: {SEMILLA}   casos: {', '.join(pedidos)}" + ("   [rápido]" if rapido else ""))
+            print(f"semilla: {SEMILLA}   casos: {', '.join(pedidos)}" + ("   [rápido]" if rapido else "")
+                  + (f"   [regla {REGLA}]" if REGLA else ""))
             t0 = time.perf_counter()
             for nombre in pedidos:
                 print(f"\n══ {nombre} ══")

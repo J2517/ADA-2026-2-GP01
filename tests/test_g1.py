@@ -235,3 +235,23 @@ def test_caja_real_adapta_la_interfaz():
     from registro import PresupuestoAgotado
     with pytest.raises(PresupuestoAgotado):
         caja.evaluar((0,) * 5, [4, 5, 6])
+
+
+# ── Sustentación individual: eliminación sucesiva, regla 1 ──────────
+
+
+def test_es_regla1(espacio):
+    p_b, _ = espacio
+    caja = E.caja_simulada(p_b)
+    c, st = V.eliminacion_sucesiva(p_b, caja, n0=1, rng=random.Random(E.SEMILLA), regla=1)
+    assert caja.consultas == st["consultas"] > V.costo_eliminacion_sucesiva(p_b.tam_C, 1, p_b.n)
+    assert p_b.aciertos(c) >= st["aciertos_ganadora_rondas"]
+    # al terminar, ningún cambio de UNA ranura sube la precisión
+    for s in range(p_b.m):
+        for o in range(p_b.ks[s]):
+            assert p_b.aciertos(c[:s] + (o,) + c[s + 1:]) <= p_b.aciertos(c)
+
+
+def test_es_regla_invalida(espacio):
+    with pytest.raises(ValueError):
+        V.eliminacion_sucesiva(espacio[0], E.caja_simulada(espacio[0]), regla=2)
