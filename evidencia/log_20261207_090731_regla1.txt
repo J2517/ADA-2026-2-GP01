@@ -1,0 +1,32 @@
+Proyecto Oráculo · G01 · controles G1 · 2026-12-07 09:07:31
+datos: C:\Users\JackelineR\OneDrive\Escritorio\Algoritmos\ADA-2026-2-GP01\datos_visibles.json  (100 búsqueda + 87 validación)
+semilla: 2026   casos: es   [regla 1]
+
+══ es ══
+Eliminación sucesiva |C| = 32768, n0 = 1, n = 100   · regla 1
+   r  |C_r|  n_r consultas acumulado
+   0  32768    1     32768     32768
+   1  16384    2     32768     65536
+   2   8192    4     32768     98304
+   3   4096    8     32768    131072
+   4   2048   16     32768    163840
+   5   1024   32     32768    196608
+   6    512   64     32768    229376
+   7    256  100     25600    254976
+   8    128  100     12800    267776
+   9     64  100      6400    274176
+  10     32  100      3200    277376
+  11     16  100      1600    278976
+  12      8  100       800    279776
+  13      4  100       400    280176
+  14      2  100       200    280376
+  regla 1: la última ronda dejó rol5·estr5·form0·esti6·cier3 con 30/100
+  regla 1: estrategia 5 → 2: 30/100 → 31/100  (aceptado)
+  regla 1: ningún otro cambio de una ranura sube la precisión
+  TOTAL 286776 consultas  ganadora rol5·estr2·form0·esti6·cier3  31/100 (óptimo 31)  validación 36.8%  0.26s
+  Configuración elegida: {'rol': 5, 'estrategia': 2, 'formato': 0, 'estilo': 6, 'cierre': 3, 'temperatura': 0.0}
+  Precisión sobre las 100 instancias de búsqueda: 31/100 = 31.0%
+  → evidencia: evidencia\es_regla1.json
+
+Total: 0.3 s
+log: evidencia\log_20261207_090731_regla1.txt

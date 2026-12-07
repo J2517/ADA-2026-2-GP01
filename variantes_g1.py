@@ -132,10 +132,73 @@ def eliminacion_sucesiva(p, oraculo, n0=1, rng=None, configs=None, regla=0):
 #  llama con la muestra completa de búsqueda (n0 = n = 100).
 
 
-def coordenadas(p, oraculo, inicio=None, max_iter=10, rng=None):
-    from algoritmos import coordenadas as _coord
-    return _coord(p, oraculo, n0=p.n, inicio=inicio, max_iter=max_iter, rng=rng,
-                  muestra=list(range(p.n)))
+def coordenadas(p, oraculo, inicio=None, max_iter=10, rng=None, regla=0):
+    """Búsqueda local por coordenadas sobre las n instancias de búsqueda.
+
+    En cada pasada, para cada ranura en turno, se prueban sus índices con las
+    otras ranuras fijas y se adopta el mejor si sube la precisión.
+
+    Sustentación individual · regla 1 (`regla=1`; con `regla=0` queda
+    exactamente lo entregado, `algoritmos.coordenadas`): al terminar cada
+    pasada se prueba un índice nuevo en CUALQUIER ranura, no solo en la del
+    turno. Si la precisión sube, se acepta (el mejor de esos cambios) y se
+    hace otra pasada. El recocido simulado no se modifica.
+    """
+    if regla not in (0, 1):
+        raise ValueError(f"regla debe ser 0 o 1 (llegó {regla})")
+    if regla == 0:
+        from algoritmos import coordenadas as _coord
+        return _coord(p, oraculo, n0=p.n, inicio=inicio, max_iter=max_iter, rng=rng,
+                      muestra=list(range(p.n)))
+
+    rng = rng or random.Random(0)
+    muestra = list(range(p.n))
+    cache = {}
+    stats = {"evaluaciones": 0, "evaluaciones_nuevas": 0, "pasadas": 0, "convergio": False,
+             "regla": 1, "cambios_fin_de_pasada": []}
+
+    def f(c):
+        stats["evaluaciones"] += 1
+        if c not in cache:
+            stats["evaluaciones_nuevas"] += 1
+            cache[c] = oraculo.evaluar(c, muestra)
+        return cache[c]
+
+    actual = tuple(inicio) if inicio is not None else tuple(rng.randrange(k) for k in p.ks)
+    f_actual = f(actual)
+    for pasada in range(1, max_iter + 1):
+        stats["pasadas"] = pasada
+        mejoro = False
+        for s in range(p.m):                    # la ranura en turno, las demás fijas
+            mejor_c, mejor_f = actual, f_actual
+            for o in range(p.ks[s]):
+                c = actual[:s] + (o,) + actual[s + 1:]
+                v = f(c)
+                if v > mejor_f:
+                    mejor_c, mejor_f = c, v
+            if mejor_f > f_actual:
+                actual, f_actual, mejoro = mejor_c, mejor_f, True
+        # Regla 1: al terminar la pasada, un índice nuevo en cualquier ranura.
+        mejor_c, mejor_f = actual, f_actual
+        for s in range(p.m):
+            for o in range(p.ks[s]):
+                if o != actual[s]:
+                    c = actual[:s] + (o,) + actual[s + 1:]
+                    v = f(c)
+                    if v > mejor_f:
+                        mejor_c, mejor_f = c, v
+        if mejor_f > f_actual:
+            s = next(k for k in range(p.m) if mejor_c[k] != actual[k])
+            stats["cambios_fin_de_pasada"].append({"pasada": pasada, "ranura": s, "de": actual[s],
+                                                   "a": mejor_c[s], "aciertos_antes": f_actual,
+                                                   "aciertos_despues": mejor_f})
+            actual, f_actual, mejoro = mejor_c, mejor_f, True
+        if not mejoro:
+            stats["convergio"] = True
+            break
+    stats["aciertos_muestra"] = f_actual
+    stats["n0"] = len(muestra)
+    return actual, stats
 
 
 def recocido_simulado(p, oraculo, inicio=None, iteraciones=400, T0=2.0, alfa=0.99,

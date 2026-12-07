@@ -10,6 +10,7 @@ resultado, tiempo (s), traza y semilla.
     python controles_g1.py backtracking     referencia exacta sobre las 32 768
     python controles_g1.py es               eliminación sucesiva: 280 376 consultas
     python controles_g1.py es-temperatura   ES + temperatura (98 304 configs): 841 428 consultas
+    python controles_g1.py local            búsqueda local por coordenadas: una corrida sobre las 100
     python controles_g1.py contraejemplo    búsqueda local desde (A1, B1) se queda en 1; recocido sale
     python controles_g1.py local-vs-recocido   recocido simulado contra búsqueda local (30 inicios)
     python controles_g1.py ucb1-vs-uniforme    UCB1 contra reparto uniforme, 5 valores de B, 100 repeticiones
@@ -20,8 +21,9 @@ Opciones (se pueden combinar con cualquier caso):
                            (si no traen `split`: ≈ 53 % búsqueda, resto validación);
                            la evidencia va a evidencia/<ARCHIVO>/
     --rapido               menos repeticiones (UCB1: 10; recocido: 10 inicios)
-    --regla 1              sustentación individual: eliminación sucesiva con la
-                           regla 1 (python controles_g1.py es --regla 1)
+    --regla 1              sustentación individual: regla 1 en la eliminación
+                           sucesiva y en la búsqueda local
+                           (python controles_g1.py es local --regla 1)
 
 Cada ejecución guarda además el log completo de la consola en
 <carpeta de evidencia>/log_<fecha>_<hora>.txt.
@@ -153,6 +155,37 @@ def caso_es_temperatura():
     return _caso_es(True)
 
 
+def caso_local():
+    """Una corrida de la búsqueda local por coordenadas sobre las 100
+    instancias de búsqueda, desde el primer inicio al azar de
+    `local-vs-recocido` (semilla 2026). Con --regla 1 usa la regla 1."""
+    p_b, p_v = E.oraculo_simulado()
+    _, opt, _ = A.backtracking(p_b)
+    ini = tuple(random.Random(SEMILLA).randrange(E.K) for _ in E.RANURAS)
+    caja = S.OraculoSintetico(p_b)
+    t0 = time.perf_counter()
+    c, stt = V.coordenadas(p_b, caja, inicio=ini, regla=REGLA)
+    seg = time.perf_counter() - t0
+    nombre = "local" + (f"_regla{REGLA}" if REGLA else "")
+    res = {"caso": nombre, "semilla": SEMILLA, "segundos": round(seg, 4),
+           "resultado": {**_medir(p_b, p_v, c), "inicio": E.etiqueta(ini), "consultas": caja.consultas,
+                         "pasadas": stt["pasadas"], "convergio": stt["convergio"],
+                         "optimo_backtracking": opt, "regla": REGLA},
+           "traza": stt}
+    print(f"Búsqueda local por coordenadas desde {E.etiqueta(ini)}, n = {p_b.n}"
+          + (f"   · regla {REGLA}" if REGLA else ""))
+    if REGLA == 1:
+        for x in stt["cambios_fin_de_pasada"]:
+            print(f"  regla 1: fin de la pasada {x['pasada']}: {E.RANURAS[x['ranura']]} {x['de']} → {x['a']}:"
+                  f" {x['aciertos_antes']}/{p_b.n} → {x['aciertos_despues']}/{p_b.n}  (aceptado)")
+        print(f"  regla 1: al terminar la última pasada, ningún índice nuevo en ninguna ranura sube la precisión")
+    print(f"  ganadora {E.etiqueta(c)}  {p_b.aciertos(c)}/{p_b.n} (óptimo {opt})  {stt['pasadas']} pasada(s)"
+          f"  {caja.consultas} consultas  validación {p_v.precision(c):.1%}  {seg:.3f}s")
+    print(f"  Configuración elegida: {E.a_dict(c)}")
+    print(f"  Precisión sobre las {p_b.n} instancias de búsqueda: {p_b.aciertos(c)}/{p_b.n} = {p_b.precision(c):.1%}")
+    return _guardar(nombre, res)
+
+
 def caso_contraejemplo():
     """Dos ranuras A y B con dos opciones. f(A1,B1) = 1, f(A2,B1) = f(A1,B2) = 0,
     f(A2,B2) = 2. Desde (A1,B1) ningún cambio de UNA ranura mejora: la
@@ -273,6 +306,7 @@ CASOS = {
     "backtracking": caso_backtracking,
     "es": caso_es,
     "es-temperatura": caso_es_temperatura,
+    "local": caso_local,
     "contraejemplo": caso_contraejemplo,
     "local-vs-recocido": caso_local_vs_recocido,
     "ucb1-vs-uniforme": caso_ucb1_vs_uniforme,
@@ -307,7 +341,7 @@ def main(argv):
     if "--regla" in args:
         i = args.index("--regla")
         if i + 1 >= len(args) or args[i + 1] != "1":
-            sys.exit("uso: --regla 1   (solo existe la regla 1, sobre `es`)")
+            sys.exit("uso: --regla 1   (solo existe la regla 1, sobre `es` y `local`)")
         REGLA = int(args.pop(i + 1))
         args.pop(i)
     if "--datos" in args:

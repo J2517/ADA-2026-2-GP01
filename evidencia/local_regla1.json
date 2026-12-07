@@ -1,0 +1,45 @@
+{
+ "datos": "datos_visibles.json",
+ "caso": "local_regla1",
+ "semilla": 2026,
+ "segundos": 0.0062,
+ "resultado": {
+  "config": {
+   "rol": 5,
+   "estrategia": 2,
+   "formato": 0,
+   "estilo": 6,
+   "cierre": 3,
+   "temperatura": 0.0
+  },
+  "etiqueta": "rol5·estr2·form0·esti6·cier3",
+  "aciertos_busqueda": 31,
+  "precision_busqueda": 0.31,
+  "precision_validacion": 0.3678,
+  "inicio": "rol1·estr1·form1·esti1·cier1",
+  "consultas": 9800,
+  "pasadas": 3,
+  "convergio": true,
+  "optimo_backtracking": 31,
+  "regla": 1
+ },
+ "traza": {
+  "evaluaciones": 226,
+  "evaluaciones_nuevas": 98,
+  "pasadas": 3,
+  "convergio": true,
+  "regla": 1,
+  "cambios_fin_de_pasada": [
+   {
+    "pasada": 1,
+    "ranura": 0,
+    "de": 1,
+    "a": 5,
+    "aciertos_antes": 22,
+    "aciertos_despues": 29
+   }
+  ],
+  "aciertos_muestra": 31,
+  "n0": 100
+ }
+}

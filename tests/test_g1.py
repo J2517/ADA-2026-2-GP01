@@ -255,3 +255,32 @@ def test_es_regla1(espacio):
 def test_es_regla_invalida(espacio):
     with pytest.raises(ValueError):
         V.eliminacion_sucesiva(espacio[0], E.caja_simulada(espacio[0]), regla=2)
+
+
+# ── Sustentación individual: búsqueda local, regla 1 ────────────────
+
+
+def test_local_regla1(espacio):
+    p_b, _ = espacio
+    ini = tuple(random.Random(E.SEMILLA).randrange(E.K) for _ in E.RANURAS)
+    c, st = V.coordenadas(p_b, S.OraculoSintetico(p_b), inicio=ini, regla=1)
+    assert st["aciertos_muestra"] == p_b.aciertos(c) >= p_b.aciertos(ini)
+    assert st["convergio"]
+    # al terminar, ningún índice nuevo en NINGUNA ranura sube la precisión
+    for s in range(p_b.m):
+        for o in range(p_b.ks[s]):
+            assert p_b.aciertos(c[:s] + (o,) + c[s + 1:]) <= p_b.aciertos(c)
+
+
+def test_local_regla0_igual_a_lo_entregado(espacio):
+    p_b, _ = espacio
+    ini = (1, 1, 1, 1, 1)
+    c0, _ = V.coordenadas(p_b, S.OraculoSintetico(p_b), inicio=ini)
+    c1, _ = A.coordenadas(p_b, S.OraculoSintetico(p_b), n0=p_b.n, inicio=ini, max_iter=10,
+                          muestra=list(range(p_b.n)))
+    assert c0 == c1
+
+
+def test_local_regla_invalida(espacio):
+    with pytest.raises(ValueError):
+        V.coordenadas(espacio[0], S.OraculoSintetico(espacio[0]), regla=2)

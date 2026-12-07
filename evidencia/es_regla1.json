@@ -2,7 +2,7 @@
  "datos": "datos_visibles.json",
  "caso": "es_regla1",
  "semilla": 2026,
- "segundos": 0.232,
+ "segundos": 0.206,
  "resultado": {
   "config": {
    "rol": 5,
